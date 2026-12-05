@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ChemLab</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+    <h1>⚗️ ChemLab</h1>
+    <p>Химия кафедрасының химиялық реактивтерін есепке алу жүйесі</p>
+</header>
+
+<main>
+    <h2>Басқару панелі</h2>
+
+    <div class="stats">
+        <div class="card blue">
+            <span>Барлық реактивтер</span>
+            <h2>{{ total }}</h2>
+        </div>
+
+        <div class="card orange">
+            <span>Қауіпті реактивтер</span>
+            <h2>{{ dangerous }}</h2>
+        </div>
+
+        <div class="card red">
+            <span>Мерзімі өткен</span>
+            <h2>{{ expired }}</h2>
+        </div>
+    </div>
+
+    <section class="analytics">
+        <h2>Қауіптілік кластарының таралуы</h2>
+
+        <div class="chart-layout">
+
+            {% set n = total if total else 1 %}
+            {% set p1 = hazard_counts[0] / n * 100 %}
+            {% set p2 = p1 + hazard_counts[1] / n * 100 %}
+            {% set p3 = p2 + hazard_counts[2] / n * 100 %}
+
+            <div class="donut"
+                 style="background:
+             {% if total %}
+             conic-gradient(
+                 #dc2626 0% {{ p1 }}%,
+                 #f97316 {{ p1 }}% {{ p2 }}%,
+                 #eab308 {{ p2 }}% {{ p3 }}%,
+                 #22c55e {{ p3 }}% 100%
+             )
+             {% else %}
+             #e2e8f0
+             {% endif %};">
+
+                <div class="donut-center">
+                    <strong>{{ total }}</strong>
+                    <span>Реактивтер</span>
+                </div>
+
+            </div>
+
+            <div class="chart-legend">
+
+                {% set colors = [
+                '#dc2626',
+                '#f97316',
+                '#eab308',
+                '#22c55e'
+                ] %}
+
+                {% for count in hazard_counts %}
+
+                <div class="legend-row">
+
+                    <div class="legend-dot"
+                         style="background: {{ colors[loop.index0] }}">
+                    </div>
+
+                    <span>{{ loop.index }}-класс</span>
+
+                    <strong>{{ count }}</strong>
+
+                    <span class="percentage">
+                    {{ '%.1f' | format(count / n * 100) }}%
+                </span>
+
+                </div>
+
+                <div class="chart-track">
+                    <div class="chart-fill"
+                         style="width: {{ count / n * 100 }}%;
+                     background: {{ colors[loop.index0] }}">
+                    </div>
+                </div>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+    </section>
+
+    <section>
+        <h2>Жаңа реактив қосу</h2>
+
+        <form action="/add" method="POST" class="add-form">
+
+            <label>Реактив атауы
+                <input type="text" name="name"
+                       placeholder="Реактив атауы"
+                       maxlength="150" required>
+            </label>
+
+            <label>Химиялық формула
+                <input type="text" name="formula"
+                       placeholder="NaCl"
+                       maxlength="50" required>
+            </label>
+
+            <label>Қауіптілік класы
+                <select name="hazard" required>
+                    <option value="1">1-класс</option>
+                    <option value="2">2-класс</option>
+                    <option value="3">3-класс</option>
+                    <option value="4">4-класс</option>
+                </select>
+            </label>
+
+            <label>Салмағы (грамм)
+                <input type="number" name="weight"
+                       min="0.01" step="0.01" required>
+            </label>
+
+            <label>Жарамдылық мерзімі
+                <input type="date" name="expiry" required>
+            </label>
+
+            <button type="submit">+ Реактив қосу</button>
+
+        </form>
+    </section>
+
+    <section>
+        <h2>Реактивтер тізімі</h2>
+
+        <form method="GET" action="/" class="search">
+            <input type="text" name="search"
+                   placeholder="Атауы бойынша іздеу..."
+                   value="{{ search }}">
+            <button type="submit">Іздеу</button>
+            <a href="/">Тазарту</a>
+        </form>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Атауы</th>
+                    <th>Формула</th>
+                    <th>Қауіптілік класы</th>
+                    <th>Салмағы</th>
+                    <th>Жарамдылық мерзімі</th>
+                    <th>Күйі</th>
+                    <th>Әрекеттер</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                {% for r in reagents %}
+                <tr>
+                    <td>{{ r.id }}</td>
+                    <td>{{ r.name }}</td>
+                    <td>{{ r.formula }}</td>
+                    <td>{{ r.hazard }}</td>
+                    <td>{{ r.weight }} г</td>
+                    <td>{{ r.expiry }}</td>
+
+                    <td>
+                        {% if r.expired %}
+                        <span class="badge expired">
+                                Мерзімі өткен
+                            </span>
+                        {% else %}
+                        <span class="badge valid">
+                                Жарамды
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <details>
+                            <summary>Өзгерту</summary>
+
+                            <form action="/edit/{{ r.id }}"
+                                  method="POST" class="edit-form">
+
+                                <input name="name"
+                                       value="{{ r.name }}"
+                                       maxlength="150" required>
+
+                                <input name="formula"
+                                       value="{{ r.formula }}"
+                                       maxlength="50" required>
+
+                                <select name="hazard">
+                                    {% for h in ['1','2','3','4'] %}
+                                    <option value="{{ h }}"
+                                            {% if r.hazard == h %}selected{% endif %}>
+                                        {{ h }}-класс
+                                    </option>
+                                    {% endfor %}
+                                </select>
+
+                                <input type="number"
+                                       name="weight"
+                                       value="{{ r.weight }}"
+                                       min="0.01" step="0.01"
+                                       required>
+
+                                <input type="date"
+                                       name="expiry"
+                                       value="{{ r.expiry }}"
+                                       required>
+
+                                <button type="submit">
+                                    Сақтау
+                                </button>
+
+                            </form>
+                        </details>
+
+                        <form action="/delete/{{ r.id }}"
+                              method="POST"
+                              onsubmit="return confirm('Реактивті жою керек пе?')">
+
+                            <button class="delete" type="submit">
+                                Жою
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="empty">
+                        Реактивтер табылмады
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="system">
+        <h3>Жүйе мониторингі</h3>
+        <a href="/health" target="_blank">Сервер күйін тексеру</a>
+        <a href="/api/reagents" target="_blank">API мәліметтері</a>
+    </section>
+</main>
+
+<footer>
+    ChemLab | DevOps | СӨЖ №15 | 46-нұсқа
+</footer>
+
+</body>
+</html>
