@@ -1,0 +1,48 @@
+name: ChemLab CI-CD
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: "sqlite:///:memory:"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint Python code
+        run: flake8 app.py tests/ --max-line-length=120
+
+      - name: Run automated tests
+        run: python -m pytest tests/ -v
+
+      - name: Build Docker image
+        run: docker build -t chemlab:latest .
+
+      - name: Check non-root user
+        run: |
+          test "$(docker run --rm chemlab:latest whoami)" = "appuser"
+
+      - name: Pipeline completed
+        run: echo "ChemLab CI pipeline completed successfully"
