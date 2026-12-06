@@ -120,7 +120,7 @@ filename.sql орнына нақты резервтік файл атауын е
 
 - Pytest: 10/10 тест сәтті өтті.
 - Flake8: сәтті өтті.
-- GitHub Actions: 4/4 конвейер сәтті өтті.
+- GitHub Actions: 5/5 workflow сәтті аяқталды.
 - Backup және Restore: 30 жазба қалпына келтірілді.
 - Non-root: appuser, UID 999.
 - Апатты модельдеу: HTTP 200, HTTP 503, HTTP 200.
